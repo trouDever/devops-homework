@@ -16,3 +16,4 @@ __pycache__/
 *.dump
 .lab/
 *.tar
+terraform.tfstate.d/

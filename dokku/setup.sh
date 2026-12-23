@@ -9,7 +9,8 @@ if ! sudo dokku plugin:list | grep -qw redis; then
   sudo dokku plugin:install https://github.com/dokku/dokku-redis.git
 fi
 sudo dokku apps:exists demo-app || sudo dokku apps:create demo-app
-sudo dokku domains:disable demo-app
+sudo dokku domains:enable demo-app
+sudo dokku domains:set demo-app 127.0.0.1 localhost
 sudo dokku ports:set demo-app http:80:8000
 sudo dokku git:set demo-app deploy-branch main
 sudo dokku redis:exists demo-app-redis || sudo dokku redis:create demo-app-redis

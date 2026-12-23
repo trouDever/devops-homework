@@ -22,7 +22,11 @@ if [[ ! -f "$dir/vm.pid" ]] || ! kill -0 "$(cat "$dir/vm.pid")" 2>/dev/null; the
   IMAGE="$image" PUB="$(cat "$key.pub")" ROLE="$role" VM_DIR="$dir" bash start.sh
 fi
 if [[ $role == web ]]; then
-  ansible-playbook -i inventory.ini nginx.yml
+  extra=()
+  if [[ -f "$base/debs.json" ]]; then
+    extra=(-e "@$base/debs.json")
+  fi
+  ansible-playbook -i inventory.ini nginx.yml "${extra[@]}"
   curl -fsS http://127.0.0.1:18085/
 else
   ssh_opts=(-i "$key" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=5 -p 2221 ubuntu@127.0.0.1)

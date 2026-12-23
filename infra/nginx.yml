@@ -1,21 +1,33 @@
-- name: Serve the homework page
+- name: настраиваем веб-сервер
   hosts: web
   become: true
   gather_facts: false
   tasks:
-    - name: Wait for SSH
+    - name: ждём ssh
       ansible.builtin.wait_for_connection:
         timeout: 900
-    - name: Wait for cloud-init
+    - name: ждём cloud-init
       ansible.builtin.command: cloud-init status --wait
       changed_when: false
-    - name: Install nginx
+    - name: копируем проверенные пакеты, если в гостевой системе нет сети
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "/var/tmp/{{ item | basename }}"
+        mode: '0644'
+      loop: "{{ offline_debs | default([]) }}"
+    - name: ставим nginx из локальных пакетов
+      ansible.builtin.command:
+        argv: "{{ ['dpkg', '-i'] + (offline_debs | map('basename') | map('regex_replace', '^', '/var/tmp/') | list) }}"
+        creates: /usr/sbin/nginx
+      when: offline_debs is defined
+    - name: ставим nginx через apt
+      when: offline_debs is not defined
       ansible.builtin.apt:
         name: nginx
         state: present
         update_cache: true
         cache_valid_time: 3600
-    - name: Publish page
+    - name: копируем страницу
       ansible.builtin.copy:
         dest: /var/www/html/index.html
         mode: '0644'
@@ -23,12 +35,12 @@
           <!doctype html><html lang="ru"><meta charset="utf-8">
           <title>Visits</title><h1>Домашняя работа 5</h1>
           <p>Terraform создал ВМ. Ansible установил Nginx.</p></html>
-    - name: Start nginx
+    - name: запускаем nginx
       ansible.builtin.service:
         name: nginx
         enabled: true
         state: started
-    - name: Verify the deployed page
+    - name: проверяем страницу
       ansible.builtin.uri:
         url: http://127.0.0.1/
         return_content: true
