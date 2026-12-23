@@ -1,0 +1,36 @@
+- name: Serve the homework page
+  hosts: web
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 900
+    - name: Wait for cloud-init
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+    - name: Install nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+    - name: Publish page
+      ansible.builtin.copy:
+        dest: /var/www/html/index.html
+        mode: '0644'
+        content: |
+          <!doctype html><html lang="ru"><meta charset="utf-8">
+          <title>Visits</title><h1>Домашняя работа 5</h1>
+          <p>Terraform создал ВМ. Ansible установил Nginx.</p></html>
+    - name: Start nginx
+      ansible.builtin.service:
+        name: nginx
+        enabled: true
+        state: started
+    - name: Verify the deployed page
+      ansible.builtin.uri:
+        url: http://127.0.0.1/
+        return_content: true
+      register: page
+      failed_when: "'Домашняя работа' not in page.content"

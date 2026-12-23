@@ -1,0 +1,4 @@
+replicas: 2
+image: visits:1
+instances: 2
+backupSchedule: "0 2 * * *"

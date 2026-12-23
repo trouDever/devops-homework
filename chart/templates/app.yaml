@@ -1,0 +1,51 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: visits-db
+spec:
+  instances: {{ .Values.instances }}
+  imageName: ghcr.io/cloudnative-pg/postgresql:16
+  storage:
+    size: 1Gi
+  bootstrap:
+    initdb:
+      database: app
+      owner: app
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: visits
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels: {app: visits}
+  template:
+    metadata:
+      labels: {app: visits}
+    spec:
+      containers:
+        - name: api
+          image: {{ .Values.image | quote }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: visits-db-app, key: uri}
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: visits
+spec:
+  type: NodePort
+  selector: {app: visits}
+  ports:
+    - port: 80
+      targetPort: 8000
+      nodePort: 30081
